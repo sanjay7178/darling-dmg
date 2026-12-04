@@ -82,12 +82,17 @@ int main(int argc, const char** argv)
 	catch (const std::exception& e)
 	{
 		std::cerr << "Error: " << e.what() << std::endl;
-		std::cerr << std::endl;
 
-		std::cerr << "Possible reasons:\n"
-			"1) The file is corrupt.\n"
-			"2) The file is not really a DMG file, although it resembles one.\n"
-			"3) There is a bug in darling-dmg.\n";
+		// An image this build cannot read is not a damaged image: listing "the file is
+		// corrupt" for an APFS container sends people looking for a broken download.
+		if (dynamic_cast<const function_not_implemented_error*>(&e) == nullptr)
+		{
+			std::cerr << std::endl;
+			std::cerr << "Possible reasons:\n"
+				"1) The file is corrupt.\n"
+				"2) The file is not really a DMG file, although it resembles one.\n"
+				"3) There is a bug in darling-dmg.\n";
+		}
 
 		return 1;
 	}
@@ -97,7 +102,8 @@ void showHelp(const char* argv0)
 {
 	std::cerr << "Usage: " << argv0 << " <file> <mount-point> [fuse args]\n\n";
 	std::cerr << ".DMG files and raw disk images can be mounted.\n";
-	std::cerr << argv0 << " automatically selects the first HFS+/HFSX partition.\n";
+	std::cerr << argv0 << " automatically selects the first HFS+/HFSX partition;\n"
+		"an APFS container is recognised and refused by name.\n";
 }
 
 

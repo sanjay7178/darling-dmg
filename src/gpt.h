@@ -52,6 +52,8 @@ struct GPTPartition
 
 #define GUID_EMPTY "00000000-0000-0000-0000-000000000000"
 #define GUID_HFSPLUS "48465300-0000-11AA-AA11-00306543ECAC"
+// APFS container, the type Apple has used for every .dmg volume since macOS 10.13.
+#define GUID_APFS "7C3457EF-0000-11AA-AA11-00306543ECAC"
 
 #pragma pack()
 
