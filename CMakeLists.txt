@@ -75,6 +75,10 @@ endif (WITH_TESTS)
 # nothing new unless it is asked for. cmake -DWITH_APFS=ON
 option(WITH_APFS "Read APFS containers through libfsapfs" OFF)
 
+# LZFSE, the compressor modern .dmg payloads use. The decoder is in DMGDecompressor.cpp
+# already; without this option it compiles out and every such image fails as unreadable.
+option(WITH_LZFSE "Decode LZFSE-compressed .dmg blocks (liblzfse)" OFF)
+
 if (WITH_DMG_TESTS)
 	enable_testing()
 	add_executable(DMGPartitionNamesTest test/test-dmg-partition-names.cpp)
@@ -135,6 +139,14 @@ add_library(dmg SHARED
 	src/LicenseAgreement.cpp
 	src/MountPointName.cpp
 )
+if (WITH_LZFSE)
+	find_path(LZFSE_INCLUDE_DIR lzfse.h REQUIRED)
+	find_library(LZFSE_LIBRARY lzfse REQUIRED)
+	target_compile_definitions(dmg PRIVATE COMPILE_WITH_LZFSE)
+	target_include_directories(dmg PRIVATE ${LZFSE_INCLUDE_DIR})
+	target_link_libraries(dmg ${LZFSE_LIBRARY})
+endif (WITH_LZFSE)
+
 if (WITH_APFS)
 	find_package(PkgConfig REQUIRED)
 	pkg_check_modules(LIBFSAPFS REQUIRED libfsapfs)

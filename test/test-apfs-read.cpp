@@ -111,6 +111,18 @@ static void testRealDMG(const char* path)
 
 		CHECK(!entries.empty());
 
+		// DARLING_TEST_APFS_LIST lets anyone point the test at a path in the image: nested
+		// listings are where a path resolver usually breaks.
+		const char* listPath = getenv("DARLING_TEST_APFS_LIST");
+		if (listPath && *listPath)
+		{
+			std::map<std::string, struct stat> nested = image.highLevelVolume->listDirectory(listPath);
+			printf("%s holds %zu entries\n", listPath, nested.size());
+			for (std::map<std::string, struct stat>::const_iterator it = nested.begin(); it != nested.end(); ++it)
+				printf("  %-24s %s\n", it->first.c_str(), S_ISDIR(it->second.st_mode) ? "dir" : "file");
+			CHECK(!nested.empty());
+		}
+
 		// Read a file back if the image carries one: the reader is the point of the adapter.
 		for (std::map<std::string, struct stat>::const_iterator it = entries.begin(); it != entries.end(); ++it)
 		{

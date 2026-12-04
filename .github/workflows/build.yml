@@ -16,7 +16,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake pkg-config \
             libfuse-dev libssl-dev libbz2-dev zlib1g-dev libicu-dev libxml2-dev \
-            libfsapfs-dev libbfio-dev apfsprogs
+            libfsapfs-dev libbfio-dev apfsprogs liblzfse-dev
 
       # Both configurations are built: APFS off is the default a distribution gets, APFS on
       # is what reads a modern .dmg. A change that breaks either is a change that breaks a
@@ -27,8 +27,10 @@ jobs:
           cmake --build build -j"$(nproc)"
           ctest --test-dir build --output-on-failure
 
-      - name: Build and test (WITH_APFS)
+      # The configuration a .dmg actually needs: APFS for the volume, LZFSE for the payload.
+      - name: Build and test (WITH_APFS, WITH_LZFSE)
         run: |
-          cmake -S . -B build-apfs -DCMAKE_BUILD_TYPE=Release -DWITH_DMG_TESTS=ON -DWITH_APFS=ON
+          cmake -S . -B build-apfs -DCMAKE_BUILD_TYPE=Release -DWITH_DMG_TESTS=ON \
+            -DWITH_APFS=ON -DWITH_LZFSE=ON
           cmake --build build-apfs -j"$(nproc)"
           ctest --test-dir build-apfs --output-on-failure
