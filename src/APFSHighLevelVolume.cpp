@@ -1,4 +1,7 @@
+// memfd_create and MFD_CLOEXEC.
+#ifndef _GNU_SOURCE
 #define _GNU_SOURCE
+#endif
 #include "APFSHighLevelVolume.h"
 #include "exceptions.h"
 #include "libfsapfs.h"

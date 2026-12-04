@@ -15,12 +15,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake pkg-config \
-            libfuse-dev libssl-dev libbz2-dev zlib1g-dev libicu-dev libxml2-dev
+            libfuse-dev libssl-dev libbz2-dev zlib1g-dev libicu-dev libxml2-dev \
+            libfsapfs-dev libbfio-dev apfsprogs
 
-      - name: Build
+      # Both configurations are built: APFS off is the default a distribution gets, APFS on
+      # is what reads a modern .dmg. A change that breaks either is a change that breaks a
+      # supported build.
+      - name: Build and test (default, no libfsapfs)
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_DMG_TESTS=ON
           cmake --build build -j"$(nproc)"
+          ctest --test-dir build --output-on-failure
 
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
+      - name: Build and test (WITH_APFS)
+        run: |
+          cmake -S . -B build-apfs -DCMAKE_BUILD_TYPE=Release -DWITH_DMG_TESTS=ON -DWITH_APFS=ON
+          cmake --build build-apfs -j"$(nproc)"
+          ctest --test-dir build-apfs --output-on-failure
