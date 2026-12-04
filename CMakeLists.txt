@@ -82,6 +82,11 @@ if (WITH_DMG_TESTS)
 	target_include_directories(ReadPathTest PRIVATE src)
 	target_link_libraries(ReadPathTest dmg)
 	add_test(NAME ReadPathTest COMMAND ReadPathTest)
+
+	add_executable(APFSDetectTest test/test-apfs-detect.cpp)
+	target_include_directories(APFSDetectTest PRIVATE src)
+	target_link_libraries(APFSDetectTest dmg)
+	add_test(NAME APFSDetectTest COMMAND APFSDetectTest)
 endif (WITH_DMG_TESTS)
 
 add_library(dmg SHARED

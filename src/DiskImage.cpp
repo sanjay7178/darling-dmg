@@ -6,6 +6,13 @@
 #include "exceptions.h"
 #include <string.h>
 
+// An APFS container superblock: "NXSB" at byte 32 of the block device or the bare image.
+static bool isAPFSContainer(std::shared_ptr<Reader> reader)
+{
+	char magic[4];
+	return reader->read(magic, sizeof(magic), 32) == sizeof(magic) && memcmp(magic, "NXSB", 4) == 0;
+}
+
 void openDiskImage(const char* path, DiskImage& image)
 {
 	image.file.reset(new FileReader(path));
@@ -21,10 +28,13 @@ void openDiskImage(const char* path, DiskImage& image)
 		image.volume.reset(new HFSVolume(image.file));
 		return;
 	}
+	else if (isAPFSContainer(image.file))
+		throw function_not_implemented_error("APFS volumes are not supported");
 	else
 		throw function_not_implemented_error("Unsupported file format");
 
 	const std::vector<PartitionedDisk::Partition>& parts = image.partitions->partitions();
+	std::string apfsPartition;
 	for (size_t i = 0; i < parts.size(); i++)
 	{
 		if (parts[i].type == "Apple_HFS" || parts[i].type == "Apple_HFSX")
@@ -32,6 +42,12 @@ void openDiskImage(const char* path, DiskImage& image)
 			image.volume.reset(new HFSVolume(image.partitions->readerForPartition(i)));
 			return;
 		}
+
+		// Remembered rather than thrown: an image can carry an APFS container and an HFS+
+		// volume, and the HFS+ one is what this code can open. The error below is only for
+		// the case where the scan ends without a volume this build reads.
+		if (apfsPartition.empty() && parts[i].type == "Apple_APFS")
+			apfsPartition = parts[i].name;
 	}
 
 	// A partition whose name carries no type (a single "Whole_Disk" entry, say) is identified by its contents:
@@ -48,9 +64,17 @@ void openDiskImage(const char* path, DiskImage& image)
 			return;
 		}
 
-		char magic[4];
-		if (reader->read(magic, sizeof(magic), 32) == sizeof(magic) && memcmp(magic, "NXSB", 4) == 0)
+		if (isAPFSContainer(reader))
 			throw function_not_implemented_error("APFS volumes are not supported");
+	}
+
+	// An APFS container is not damaged data and must not be reported as such: the image is
+	// well-formed, this build just cannot read its filesystem.
+	if (!apfsPartition.empty())
+	{
+		std::string message = "APFS volumes are not supported";
+		message += " (partition \"" + apfsPartition + "\")";
+		throw function_not_implemented_error(message);
 	}
 
 	throw function_not_implemented_error("No suitable partition found in file");
