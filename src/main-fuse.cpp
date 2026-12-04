@@ -20,7 +20,8 @@
 #	include "stat_xlate.h"
 #endif
 
-std::unique_ptr<HFSHighLevelVolume> g_volume;
+// Whatever filesystem the image carries: HFS+ or, with WITH_APFS, APFS.
+std::shared_ptr<HighLevelVolume> g_volume;
 
 // The volume's name, given to Darling's kernel layer (see volumeAttribute).
 static std::string g_volumeName;
@@ -103,7 +104,7 @@ void showHelp(const char* argv0)
 	std::cerr << "Usage: " << argv0 << " <file> <mount-point> [fuse args]\n\n";
 	std::cerr << ".DMG files and raw disk images can be mounted.\n";
 	std::cerr << argv0 << " automatically selects the first HFS+/HFSX partition;\n"
-		"an APFS container is recognised and refused by name.\n";
+		"with -DWITH_APFS, an APFS container is read instead of refused.\n";
 }
 
 
@@ -112,10 +113,28 @@ void openDisk(const char* path)
 	static DiskImage image;
 
 	openDiskImage(path, image);
-	g_volume.reset(new HFSHighLevelVolume(image.volume));
-	g_volumeName = image.volume->volumeName();
-	g_blockSize = image.volume->blockSize();
-	image.volume->usage(g_totalBytes, g_freeBytes);
+
+	if (!image.highLevelVolume)
+		throw function_not_implemented_error("No volume this build can read");
+
+	g_volume = image.highLevelVolume;
+
+	if (image.volume)
+	{
+		g_volumeName = image.volume->volumeName();
+		g_blockSize = image.volume->blockSize();
+		image.volume->usage(g_totalBytes, g_freeBytes);
+	}
+	else
+	{
+		// An APFS volume keeps its name in the container; the adapter does not expose it
+		// yet, so the mount reports the filesystem rather than a name it does not have.
+		g_volumeName = "APFS";
+		g_blockSize = 4096;
+		// Usage is not read from APFS yet; statfs reports zero rather than a guess.
+		g_totalBytes = 0;
+		g_freeBytes = 0;
+	}
 }
 
 static int handle_exceptions_bsd(std::function<int()> func);

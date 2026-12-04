@@ -176,9 +176,11 @@ struct APFSHighLevelVolume::Impl
 		st->st_size = off_t(size);
 		st->st_nlink = 1;
 		st->st_blocks = (size + 511) / 512;
-		st->st_atime = time_t(accessTime);
-		st->st_mtime = time_t(modTime);
-		st->st_ctime = time_t(modTime);
+		// APFS keeps nanoseconds; struct stat and everything above it expects seconds.
+		const int64_t kNanosPerSecond = 1000000000;
+		st->st_atime = time_t(accessTime / kNanosPerSecond);
+		st->st_mtime = time_t(modTime / kNanosPerSecond);
+		st->st_ctime = st->st_mtime;
 		// APFS records ownership, but the mount is read-only and unprivileged here: reporting
 		// root keeps it usable without pretending to know the host's uid mapping.
 		st->st_uid = 0;
