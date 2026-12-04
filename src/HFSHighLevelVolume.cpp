@@ -14,6 +14,8 @@ static const char* RESOURCE_FORK_SUFFIX = "#..namedfork#rsrc";
 static const char* XATTR_RESOURCE_FORK = "com.apple.ResourceFork";
 static const char* XATTR_FINDER_INFO = "com.apple.FinderInfo";
 
+HFSHighLevelVolume::~HFSHighLevelVolume() = default;
+
 HFSHighLevelVolume::HFSHighLevelVolume(std::shared_ptr<HFSVolume> volume)
 	: m_volume(volume)
 {

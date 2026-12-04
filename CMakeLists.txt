@@ -71,6 +71,10 @@ if (WITH_TESTS)
 endif (WITH_TESTS)
 
 # Tests that need no Boost: cmake -DWITH_DMG_TESTS=ON, then ctest
+# APFS reading through libfsapfs (LGPL-3.0-or-later): off by default, so the build needs
+# nothing new unless it is asked for. cmake -DWITH_APFS=ON
+option(WITH_APFS "Read APFS containers through libfsapfs" OFF)
+
 if (WITH_DMG_TESTS)
 	enable_testing()
 	add_executable(DMGPartitionNamesTest test/test-dmg-partition-names.cpp)
@@ -86,7 +90,17 @@ if (WITH_DMG_TESTS)
 	add_executable(APFSDetectTest test/test-apfs-detect.cpp)
 	target_include_directories(APFSDetectTest PRIVATE src)
 	target_link_libraries(APFSDetectTest dmg)
+	if (WITH_APFS)
+		target_compile_definitions(APFSDetectTest PRIVATE WITH_APFS)
+	endif (WITH_APFS)
 	add_test(NAME APFSDetectTest COMMAND APFSDetectTest)
+
+	if (WITH_APFS)
+		add_executable(APFSReadTest test/test-apfs-read.cpp)
+		target_include_directories(APFSReadTest PRIVATE src)
+		target_link_libraries(APFSReadTest dmg)
+		add_test(NAME APFSReadTest COMMAND APFSReadTest)
+	endif (WITH_APFS)
 endif (WITH_DMG_TESTS)
 
 add_library(dmg SHARED
@@ -121,6 +135,15 @@ add_library(dmg SHARED
 	src/LicenseAgreement.cpp
 	src/MountPointName.cpp
 )
+if (WITH_APFS)
+	find_package(PkgConfig REQUIRED)
+	pkg_check_modules(LIBFSAPFS REQUIRED libfsapfs)
+	target_sources(dmg PRIVATE src/APFSHighLevelVolume.cpp)
+	target_compile_definitions(dmg PRIVATE WITH_APFS)
+	target_include_directories(dmg PRIVATE ${LIBFSAPFS_INCLUDE_DIRS})
+	target_link_libraries(dmg ${LIBFSAPFS_LIBRARIES})
+endif (WITH_APFS)
+
 target_compile_features(dmg PRIVATE cxx_std_11)
 target_link_libraries(dmg -licuuc -lcrypto -lz -lbz2 ${LIBXML2_LIBRARY})
 install(TARGETS dmg DESTINATION lib)

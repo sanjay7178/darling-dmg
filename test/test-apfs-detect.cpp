@@ -135,11 +135,18 @@ static void testGPTTypedAPFS()
 {
 	Outcome outcome = openImage(gptImage(apfsTypeGUID(), true));
 	CHECK(outcome.threw);
+#ifdef WITH_APFS
+	// A build that reads APFS gets a real (invalid) container back from libfsapfs instead of
+	// refusing it: the image is still not reported as damage or as "no partition".
+	CHECK(!contains(outcome.message, "No suitable partition found"));
+	CHECK(!contains(outcome.message, "corrupt"));
+#else
 	CHECK(contains(outcome.message, "APFS volumes are not supported"));
 	CHECK(contains(outcome.message, "disk image"));
 	// The old wording sent people looking for a broken download.
 	CHECK(!contains(outcome.message, "No suitable partition found"));
 	CHECK(!contains(outcome.message, "corrupt"));
+#endif
 }
 
 // A raw APFS image has no partition map at all: the superblock is the only evidence.
@@ -150,8 +157,12 @@ static void testBareAPFSContainer()
 
 	Outcome outcome = openImage(image);
 	CHECK(outcome.threw);
+#ifdef WITH_APFS
+	CHECK(!contains(outcome.message, "Unsupported file format"));
+#else
 	CHECK(contains(outcome.message, "APFS volumes are not supported"));
 	CHECK(!contains(outcome.message, "Unsupported file format"));
+#endif
 }
 
 // A GPT disk this code simply cannot read keeps the generic message: the APFS wording
